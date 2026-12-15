@@ -9,10 +9,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Moje serije">
+<meta name="apple-mobile-web-app-title" content="Lukine serije">
 <link rel="icon" href="img/favicon.png">
 <script>(function(){var t=new URLSearchParams(location.search).get("theme");if(t)document.documentElement.dataset.theme=t;})();</script>
-<title>Moje serije</title>
+<title>Lukine serije</title>
 <meta name="claude:search" content="Lični katalog odgledanih TV serija u stilu Apple TV aplikacije na macOS-u. Pregled postera po redovima, pretraga i filteri, kalendar novih epizoda i stranica svake serije sa ocenama IMDb i Rotten Tomatoes. Liči na streaming servis ili Letterboxd za serije.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
@@ -701,12 +701,12 @@ a.sc{transition:background .15s}a.sc:hover{background:rgba(255,255,255,.07)}
 <body>
 
 <header class="nav" id="nav">
-  <a class="brand" href="#home"><img src="img/logo.png" alt="" width="20" height="26"><span>Moje serije</span></a>
+  <a class="brand" href="#home"><img src="img/logo.png" alt="" width="20" height="26"><span>Lukine serije</span></a>
   <nav class="links glass" id="links">
     <button data-go="home">Početna</button>
     <button data-go="catalog">Katalog</button>
     <button data-go="calendar">Kalendar</button>
-    <button data-go="mine">Lukine</button>
+    <button data-go="mine">Ocene</button>
   </nav>
   <div class="sp"></div>
   <button class="ib" data-go="catalog" data-focus="1" aria-label="Pretraga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -718,7 +718,7 @@ a.sc{transition:background .15s}a.sc:hover{background:rgba(255,255,255,.07)}
   <button data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Početna</button>
   <button data-go="catalog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Katalog</button>
   <button data-go="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Kalendar</button>
-  <button data-go="mine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/></svg>Lukine</button>
+  <button data-go="mine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 3 7 7 .6-5.3 4.7 1.6 7.2L12 17.8 5.7 21.5l1.6-7.2L2 9.6 9 9z"/></svg>Ocene</button>
 </nav>
 
 <main>
@@ -737,7 +737,7 @@ a.sc{transition:background .15s}a.sc:hover{background:rgba(255,255,255,.07)}
         <select class="fld sortsel" id="sort" aria-label="Sortiranje">
           <option value="new">Najnovije (premijera)</option>
           <option value="old">Najstarije (premijera)</option>
-          <option value="mine">Moja ocena</option>
+          <option value="mine">Lukina ocena</option>
           <option value="imdb">IMDb ocena</option>
           <option value="rt">Rotten Tomatoes</option>
           <option value="eps">Broj epizoda</option>
@@ -928,9 +928,9 @@ function renderHome(){
   const best = [...SHOWS].sort(sortAvg).slice(0,10);
   h += shelf("Top 10 po IMDb oceni", best.map((s,i) => `<div class="rank"><span class="n">${i+1}</span>${card(s)}</div>`).join(""));
   const favs = SHOWS.filter(s => ratings[s.id] >= 8).sort((a,b) => ratings[b.id]-ratings[a.id] || sortAvg(a,b));
-  if (favs.length) h += shelf("Omiljene", favs.map(s => card(s,"l")).join(""), {sub:"tvoja ocena 8+"});
+  if (favs.length) h += shelf("Lukine omiljene", favs.map(s => card(s,"l")).join(""), {sub:"ocena 8+"});
   const sugg = suggestionsForMe(18);
-  if (sugg.length) h += shelf("Predlozi za tebe", sugg.map(poolCard).join(""), {sub:"nove serije slične onima koje voliš"});
+  if (sugg.length) h += shelf("Šta gledati sledeće", sugg.map(poolCard).join(""), {sub:"nisu u katalogu, a slične su omiljenima"});
   for (const c of getCats()){
     const list = SHOWS.filter(s => s.categories.includes(c)).sort(sortAvg);
     if (list.length) h += shelf(c, list.map(s => card(s)).join(""), {sub:`${list.length}`, more:["cat", c]});
@@ -1034,7 +1034,7 @@ function renderCatalog(){
   $("#catSel").innerHTML = `<option value="">Sve kategorije</option>` + getCats().map(c => `<option value="${esc(c)}" ${c===cur?"selected":""}>${esc(c)}</option>`).join("");
   const fc = activeFilterCount(); $("#fcount").hidden = !fc; $("#fcount").textContent = fc;
   const af = [];
-  const lab = {network:"Platforma", actor:"Glumac", yMin:"Od", yMax:"Do", myMin:"Moja ocena ≥", avgMin:"IMDb ≥", eMin:"Epizoda ≥", eMax:"Epizoda ≤"};
+  const lab = {network:"Platforma", actor:"Glumac", yMin:"Od", yMax:"Do", myMin:"Lukina ocena ≥", avgMin:"IMDb ≥", eMin:"Epizoda ≥", eMax:"Epizoda ≤"};
   F.genres.forEach(g => af.push(`<button class="chip" data-rm="genres" data-val="${esc(g)}">${esc(gname(g))} <span class="x">✕</span></button>`));
   F.tags.forEach(t => af.push(`<button class="chip" data-rm="tags" data-val="${esc(t)}">#${esc(t)} <span class="x">✕</span></button>`));
   for (const k in lab) if (F[k] !== "") af.push(`<button class="chip" data-rm="${k}">${lab[k]}: ${esc(F[k])} <span class="x">✕</span></button>`);
@@ -1057,7 +1057,7 @@ function renderFilters(){
     <div class="fs"><h4>Tagovi</h4><div class="chips">${manual.map(t => `<button class="chip ${F.tags.has(t)?"on":""}" data-ftag="${esc(t)}">#${esc(t)}</button>`).join("")}${auto.map(t => `<button class="chip auto ${F.tags.has(t)?"on":""}" data-ftag="${esc(t)}">${esc(t)}</button>`).join("")}</div></div>
     <div class="fs"><h4>Godina premijere</h4><div class="range"><input class="fld" data-f="yMin" inputmode="numeric" placeholder="od" value="${esc(F.yMin)}"><span>–</span><input class="fld" data-f="yMax" inputmode="numeric" placeholder="do" value="${esc(F.yMax)}"></div></div>
     <div class="fs"><h4>Broj epizoda</h4><div class="range"><input class="fld" data-f="eMin" inputmode="numeric" placeholder="min" value="${esc(F.eMin)}"><span>–</span><input class="fld" data-f="eMax" inputmode="numeric" placeholder="max" value="${esc(F.eMax)}"></div></div>
-    <div class="fs"><h4>Ocene</h4><div class="range"><select class="fld" data-f="myMin"><option value="">Moja ocena: sve</option>${[10,9,8,7,6,5].map(v=>`<option value="${v}" ${F.myMin==v?"selected":""}>Moja ≥ ${v}</option>`).join("")}</select><span></span>
+    <div class="fs"><h4>Ocene</h4><div class="range"><select class="fld" data-f="myMin"><option value="">Lukina ocena: sve</option>${[10,9,8,7,6,5].map(v=>`<option value="${v}" ${F.myMin==v?"selected":""}>Lukina ≥ ${v}</option>`).join("")}</select><span></span>
       <select class="fld" data-f="avgMin"><option value="">IMDb: sve</option>${[9,8.5,8,7.5,7,6].map(v=>`<option value="${v}" ${F.avgMin==v?"selected":""}>IMDb ≥ ${v}</option>`).join("")}</select></div>
       <div class="chips" style="margin-top:10px">${[["","Sve"],["yes","Ocenjene"],["no","Neocenjene"]].map(([v,l])=>`<button class="chip ${F.rated===v?"on":""}" data-fset="rated" data-val="${v}">${l}</button>`).join("")}</div></div>
     <div class="fs"><h4>Status</h4><div class="chips">${[["","Sve"],["running","U toku"],["ended","Završene"]].map(([v,l])=>`<button class="chip ${F.status===v?"on":""}" data-fset="status" data-val="${v}">${l}</button>`).join("")}</div></div>
@@ -1123,8 +1123,8 @@ function openDetail(id, scroll=0){
       ${nx && nx.airdate ? `<div class="next">${ICON.cal}<div><b>${nx.number===1 ? `Sezona ${nx.season} počinje` : `Sledeća epizoda S${nx.season}E${nx.number}`} · ${fmtDate(nx.airdate)}</b><span>${esc(nx.name||"")}${nx.airdate ? ` · za ${daysBetween(todayISO(), nx.airdate)} ${plural(daysBetween(todayISO(), nx.airdate),"dan","dana","dana")}` : ""}</span></div></div>` : ""}
       <p class="sum">${esc(s.summary || "Nema opisa.")}</p>
       ${(s.cast||[]).length ? `<div class="sec"><h3>Glumci</h3>${hrow(`<div class="castrow">${s.cast.map(c => `<button class="person" data-actor="${esc(c.name)}"><div class="ph">${esc(initials(c.name))}${c.img ? img(c.img) : ""}</div><b>${esc(c.name)}</b><span>${esc(c.role||"")}</span></button>`).join("")}</div>`)}</div>` : ""}
-      ${simW.length ? `<div class="sec"><h3>Slične koje si gledao</h3>${hrow(`<div class="mini-shelf">${simW.map(x => card(x)).join("")}</div>`)}</div>` : ""}
-      ${simN.length ? `<div class="sec"><h3>Nove slične za gledanje</h3>${hrow(`<div class="mini-shelf">${simN.map(poolCard).join("")}</div>`)}</div>` : ""}
+      ${simW.length ? `<div class="sec"><h3>Slične iz kataloga</h3>${hrow(`<div class="mini-shelf">${simW.map(x => card(x)).join("")}</div>`)}</div>` : ""}
+      ${simN.length ? `<div class="sec"><h3>Slične kojih nema u katalogu</h3>${hrow(`<div class="mini-shelf">${simN.map(poolCard).join("")}</div>`)}</div>` : ""}
       <div class="sec"><h3>Informacije</h3><dl class="facts">${[
         ["Premijera", s.premiered && fmtDate(s.premiered)],
         ["Kraj", s.ended && s.status === "Ended" && fmtDate(s.ended)],
@@ -1157,7 +1157,7 @@ function openPerson(name, from, scroll=0){
       <div class="phead"><div class="ph">${esc(initials(name))}${pic ? img(pic) : ""}</div><div><h2>${esc(name)}</h2><div class="meta">${n} ${plural(n,"serija","serije","serija")} u katalogu</div></div></div>
       ${others.length
         ? `<div class="sec"><h3>${cur ? "Još serija u katalogu" : "Serije u katalogu"}</h3><div class="pgrid">${others.map(s => card(s,"g").replace(/<div class="sub">.*?<\/div>/, `<div class="sub">${esc(part(s).role || subline(s))}</div>`)).join("")}</div></div>`
-        : `<div class="empty"><b>Nema drugih serija</b>${esc(name)} se u tvom katalogu pojavljuje samo u seriji ${esc(cur ? cur.title : "")}${cur && part(cur).role ? ` (${esc(part(cur).role)})` : ""}.</div>`}
+        : `<div class="empty"><b>Nema drugih serija</b>${esc(name)} se u katalogu pojavljuje samo u seriji ${esc(cur ? cur.title : "")}${cur && part(cur).role ? ` (${esc(part(cur).role)})` : ""}.</div>`}
     </div>`;
   showModal(scroll);
 }
@@ -1175,7 +1175,7 @@ function openPool(tid, scroll=0){
         <a class="btn g sm" target="_blank" rel="noopener" href="https://www.tvmaze.com/shows/${p.tvmaze}">TVmaze</a>
         <a class="btn g sm" target="_blank" rel="noopener" href="https://www.justwatch.com/rs/pretraga?q=${encodeURIComponent(p.title)}">Gde gledati</a>
       </div>
-      <div class="sec"><h3>Liči na tvoje</h3><div class="mini-shelf">${sims.map(s=>card(s)).join("")}</div></div></div>`;
+      <div class="sec"><h3>Slične iz kataloga</h3><div class="mini-shelf">${sims.map(s=>card(s)).join("")}</div></div></div>`;
   showModal(scroll);
 }
 function showModal(scroll=0){ const m = $("#modal"); m.classList.add("on"); m.scrollTop = scroll; document.body.style.overflow = "hidden"; }
@@ -1211,7 +1211,7 @@ function renderMine(){
   const avg = rated.length ? (rated.reduce((a,s)=>a+ratings[s.id],0)/rated.length).toFixed(1) : "–";
   const top = myTop10(), inTop = new Set(top.map(s=>s.id));
   const custom = !!LS.get("top10", null);
-  let h = `<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:24px"><div style="flex:1;min-width:240px"><h1 class="ptitle">${esc(poss("e"))} serije</h1><p class="psub" style="margin:0">${rated.length} ocenjeno · tvoj prosek ${avg} · ${unrated.length} čeka ocenu</p></div>
+  let h = `<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:24px"><div style="flex:1;min-width:240px"><h1 class="ptitle">${esc(poss("e"))} ocene</h1><p class="psub" style="margin:0">${rated.length} ocenjeno · prosek ${avg} · ${unrated.length} čeka ocenu</p></div>
     <button class="btn white" id="openWrapped">Godišnji pregled</button></div>
     <div class="box"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><h3 style="flex:1">${esc(poss("")) } top 10</h3>${custom && isAdmin ? `<button class="btn g sm" id="resetTop">Vrati automatski</button>` : ""}</div>
     ${isAdmin ? `<p class="hint">${custom ? "Tvoj redosled. Prevuci ručicu da promeniš mesto." : "Automatski po tvojim ocenama. Prevuci ručicu da napraviš svoj redosled."}</p>` : ""}
@@ -1258,7 +1258,7 @@ function openWrapped(){
   let pool = SHOWS.filter(s => ratings[s.id] && (ratedAt[s.id]||"").startsWith(String(year)));
   let label = `${year}.`;
   if (pool.length < 3){ pool = SHOWS.filter(s => ratings[s.id]); label = "Sve vreme"; }
-  if (pool.length < 3){ pool = [...SHOWS]; label = "Tvoja kolekcija"; }
+  if (pool.length < 3){ pool = [...SHOWS]; label = "Cela kolekcija"; }
   const by = (f) => { const m = {}; pool.forEach(s => f(s).forEach(k => m[k] = (m[k]||0)+1)); return Object.entries(m).sort((a,b)=>b[1]-a[1]); };
   const hours = Math.round(pool.reduce((a,s)=>a+(s.minutes||0),0)/60), eps = pool.reduce((a,s)=>a+(s.episodes||0),0);
   const genres = by(s => s.genres||[]), nets = by(s => s.network ? [s.network] : []), actors = by(s => (s.cast||[]).slice(0,8).map(c=>c.name));
@@ -1266,13 +1266,13 @@ function openWrapped(){
   const best = topS[0], newest = [...pool].sort(sortNew)[0], oldest = [...pool].sort(sortNew).at(-1);
   const bg = s => s ? `style="background-image:url('${esc(s.hero||s.backdrop||s.posterLg||s.image||"")}')"` : "";
   const slides = [
-    `<div class="wr-s" ><div class="bg" ${bg(best)}></div><div class="k">Godišnji pregled · ${esc(label)}</div><div class="mid">${esc(settings().name)}, ovo je tvoja godina u serijama.</div><p>Dodirni desno za dalje.</p></div>`,
-    `<div class="wr-s"><div class="bg" ${bg(topS[1]||best)}></div><div class="k">Odgledao si</div><div class="big">${hours}</div><div class="mid">sati serija</div><p>${pool.length} ${plural(pool.length,"serija","serije","serija")} · ${eps} ${plural(eps,"epizoda","epizode","epizoda")} · ≈ ${Math.round(hours/24)} dana bez prestanka</p></div>`,
-    `<div class="wr-s"><div class="bg" ${bg(pool.find(s=>(s.genres||[]).includes(genres[0]?.[0])))}></div><div class="k">Tvoj žanr</div><div class="big" style="font-size:clamp(52px,11vw,120px)">${esc(gname(genres[0]?.[0]||"–"))}</div><div class="wr-list">${genres.slice(1,5).map(([g,n],i)=>`<div><em>${i+2}</em>${esc(gname(g))} <span style="color:rgba(255,255,255,.5);font-weight:500">· ${n}</span></div>`).join("")}</div></div>`,
+    `<div class="wr-s" ><div class="bg" ${bg(best)}></div><div class="k">Godišnji pregled · ${esc(label)}</div><div class="mid">${esc(poss("a"))} godina u serijama</div><p>Dodirni desno za dalje.</p></div>`,
+    `<div class="wr-s"><div class="bg" ${bg(topS[1]||best)}></div><div class="k">Odgledano</div><div class="big">${hours}</div><div class="mid">sati serija</div><p>${pool.length} ${plural(pool.length,"serija","serije","serija")} · ${eps} ${plural(eps,"epizoda","epizode","epizoda")} · ≈ ${Math.round(hours/24)} dana bez prestanka</p></div>`,
+    `<div class="wr-s"><div class="bg" ${bg(pool.find(s=>(s.genres||[]).includes(genres[0]?.[0])))}></div><div class="k">Omiljeni žanr</div><div class="big" style="font-size:clamp(52px,11vw,120px)">${esc(gname(genres[0]?.[0]||"–"))}</div><div class="wr-list">${genres.slice(1,5).map(([g,n],i)=>`<div><em>${i+2}</em>${esc(gname(g))} <span style="color:rgba(255,255,255,.5);font-weight:500">· ${n}</span></div>`).join("")}</div></div>`,
     `<div class="wr-s"><div class="bg" ${bg(pool.find(s=>s.network===nets[0]?.[0]))}></div><div class="k">Najčešća platforma</div><div class="mid" style="font-size:clamp(40px,8vw,84px)">${esc(nets[0]?.[0]||"–")}</div><p>${nets[0]?.[1]||0} ${plural(nets[0]?.[1]||0,"serija","serije","serija")}. Odmah iza: ${esc(nets.slice(1,3).map(x=>x[0]).join(" i ")||"—")}.</p></div>`,
-    `<div class="wr-s"><div class="bg" ${bg(pool.find(s=>(s.cast||[]).some(c=>c.name===actors[0]?.[0])))}></div><div class="k">Glumac kog najviše gledaš</div><div class="mid">${esc(actors[0]?.[0]||"–")}</div><p>U ${actors[0]?.[1]||0} ${plural(actors[0]?.[1]||0,"seriji","serije","serija")}: ${esc(pool.filter(s=>(s.cast||[]).some(c=>c.name===actors[0]?.[0])).slice(0,4).map(s=>s.title).join(", "))}</p></div>`,
-    `<div class="wr-s"><div class="bg" ${bg(best)}></div><div class="k">Serija godine</div>${best && posterSrc(best) ? `<img class="wp" src="${esc(best.posterLg||best.image||best.poster)}" alt="">` : ""}<div class="mid">${esc(best?.title||"")}</div><p>${ratings[best?.id] ? `Tvoja ocena: ${ratings[best.id]}/10` : ""}</p></div>`,
-    `<div class="wr-s"><div class="bg" ${bg(topS[2]||best)}></div><div class="k">Tvoj top 5</div><div class="wr-list">${topS.slice(0,5).map((s,i)=>`<div><em>${i+1}</em>${esc(s.title)}${ratings[s.id] ? ` <span style="color:#ffd60a">★ ${ratings[s.id]}</span>` : ""}</div>`).join("")}</div><p>Najnovija: ${esc(newest?.title||"")} · najstarija: ${esc(oldest?.title||"")}</p></div>`
+    `<div class="wr-s"><div class="bg" ${bg(pool.find(s=>(s.cast||[]).some(c=>c.name===actors[0]?.[0])))}></div><div class="k">Najgledaniji glumac</div><div class="mid">${esc(actors[0]?.[0]||"–")}</div><p>U ${actors[0]?.[1]||0} ${plural(actors[0]?.[1]||0,"seriji","serije","serija")}: ${esc(pool.filter(s=>(s.cast||[]).some(c=>c.name===actors[0]?.[0])).slice(0,4).map(s=>s.title).join(", "))}</p></div>`,
+    `<div class="wr-s"><div class="bg" ${bg(best)}></div><div class="k">Serija godine</div>${best && posterSrc(best) ? `<img class="wp" src="${esc(best.posterLg||best.image||best.poster)}" alt="">` : ""}<div class="mid">${esc(best?.title||"")}</div><p>${ratings[best?.id] ? `Lukina ocena: ${ratings[best.id]}/10` : ""}</p></div>`,
+    `<div class="wr-s"><div class="bg" ${bg(topS[2]||best)}></div><div class="k">Lukin top 5</div><div class="wr-list">${topS.slice(0,5).map((s,i)=>`<div><em>${i+1}</em>${esc(s.title)}${ratings[s.id] ? ` <span style="color:#ffd60a">★ ${ratings[s.id]}</span>` : ""}</div>`).join("")}</div><p>Najnovija: ${esc(newest?.title||"")} · najstarija: ${esc(oldest?.title||"")}</p></div>`
   ];
   const wr = $("#wr");
   wr.innerHTML = `<div class="wr-bars">${slides.map(()=>"<i><b></b></i>").join("")}</div><button class="x-btn glass" id="wrX" aria-label="Zatvori">${ICON.x}</button>${slides.join("")}<div class="wr-nav"><button id="wrP" aria-label="Nazad"></button><button id="wrN" aria-label="Napred"></button></div>`;
@@ -1341,7 +1341,7 @@ function renderCalendar(){
   upcoming.forEach(x => (groups[x.ep.airdate] ||= []).push(x));
   const days = Object.keys(groups).sort();
   if (days.length) h += days.map(d => { const n = daysBetween(todayISO(), d); return `<div class="cal-day"><h3>${n===0?'<span class="today">DANAS</span>':""}${n===1?"Sutra · ":""}${fmtDate(d)}<span style="color:var(--dim);font-weight:500">· ${["nedelja","ponedeljak","utorak","sreda","četvrtak","petak","subota"][new Date(d).getDay()]}</span></h3><div class="cal-items">${groups[d].map(x => calItem(x.s, epLabel(x.ep), false)).join("")}</div></div>`; }).join("");
-  else h += `<div class="empty" style="padding:30px 0"><b>${epLoading ? "Učitavam raspored…" : "Nema najavljenih epizoda"}</b>${epLoading ? "" : "Kad serije koje pratiš dobiju datum, pojaviće se ovde."}</div>`;
+  else h += `<div class="empty" style="padding:30px 0"><b>${epLoading ? "Učitavam raspored…" : "Nema najavljenih epizoda"}</b>${epLoading ? "" : "Kad serije iz kataloga dobiju datum, pojaviće se ovde."}</div>`;
   if (recent.length) h += `<div class="cal-day" style="margin-top:34px"><h3>Nedavno izašlo</h3><div class="cal-items">${recent.map(x => calItem(x.s, `${epLabel(x.ep)} · ${fmtDate(x.ep.airdate)}`, !seen.has(x.key))).join("")}</div></div>`;
   $("#calBody").innerHTML = h;
 }
@@ -1393,7 +1393,7 @@ function statsHTML(){
     <div class="stat"><div class="v">${running}</div><div class="l">U toku</div></div>
     <div class="stat"><div class="v">${(SHOWS.reduce((a,s)=>a+(avgScore(s)||0),0)/n).toFixed(2)}</div><div class="l">Prosečna IMDb ocena</div></div>
   </div>
-  <p class="hint">Napomena: računa sve epizode serija u katalogu. Serije koje si gledao delimično su uračunate cele.</p>
+  <p class="hint">Napomena: računa sve epizode serija u katalogu. Delimično odgledane serije su uračunate cele.</p>
   <div class="two">
     <div class="box"><h3>Žanrovi</h3><div style="height:12px"></div>${bars(count(s=>s.genres||[]), gname)}</div>
     <div class="box"><h3>Platforme</h3><div style="height:12px"></div>${bars(count(s=>s.network?[s.network]:[]))}</div>
