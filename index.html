@@ -795,12 +795,14 @@ const $$ = (s, el=document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm = s => String(s ?? "").replace(/đ/g,"dj").replace(/Đ/g,"dj").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const wait = ms => new Promise(r => setTimeout(r, ms));
+const SYNC = ["ratings","ratedAt","top10","cats","custom","edits","deleted","ext","settings"];   // ide svima preko GitHub-a
 const LS = {
   get(k, d){ try{ const v = localStorage.getItem("ms_"+k); if (v != null) return JSON.parse(v); }catch{}
     const P = window.PUBLISHED; return P && P[k] != null ? JSON.parse(JSON.stringify(P[k])) : d; },
-  set(k, v){ try{ localStorage.setItem("ms_"+k, JSON.stringify(v)) }catch{} },
+  set(k, v){ try{ localStorage.setItem("ms_"+k, JSON.stringify(v)) }catch{} if (SYNC.includes(k)) queueSync(); },
   del(k){ try{ localStorage.removeItem("ms_"+k) }catch{} }
 };
+{ const r = LS.get("remote", null); if (r) window.PUBLISHED = r; }   // poslednje preuzeto zajednicko stanje
 const SS = { get(k){ try{ return sessionStorage.getItem(k) }catch{ return null } }, set(k,v){ try{ sessionStorage.setItem(k,v) }catch{} }, del(k){ try{ sessionStorage.removeItem(k) }catch{} } };
 
 const GENRE_SR = {"Drama":"Drama","Crime":"Krimi","Thriller":"Triler","Mystery":"Misterija","Science-Fiction":"Naučna fantastika","Fantasy":"Fantazija","Action":"Akcija","Adventure":"Avantura","Horror":"Horor","Comedy":"Komedija","Supernatural":"Natprirodno","Romance":"Romansa","Family":"Porodično","Legal":"Pravna","Medical":"Medicinska","War":"Ratna","History":"Istorijska","Espionage":"Špijunaža","Western":"Vestern","Sports":"Sport","Music":"Muzika","Anime":"Anime","Children":"Dečja","Food":"Hrana","Nature":"Priroda","Travel":"Putovanja","Adult":"Za odrasle","Game Show":"Kviz","Reality":"Rijaliti"};
@@ -1447,12 +1449,20 @@ function renderAdmin(){
       </div></div>`;
     return;
   }
-  const tabs = [["publish","Objavi"],["stats","Statistika"],["add","Dodaj"],["shows","Serije"],["cats","Kategorije"],["fine","Moje ocene"],["ratings","IMDb i RT"],["data","Uvoz i izvoz"],["settings","Podešavanja"]];
+  const tabs = [["publish","Sinhronizacija"],["stats","Statistika"],["add","Dodaj"],["shows","Serije"],["cats","Kategorije"],["fine","Moje ocene"],["ratings","IMDb i RT"],["data","Uvoz i izvoz"],["settings","Podešavanja"]];
   let body = "";
   if (admTab === "stats") body = statsHTML();
-  if (admTab === "publish") body = `<div class="box"><h3>Objavi promene za goste</h3><p class="hint">Ocene, top 10, kategorije i serije koje dodaš čuvaju se samo u ovom browseru. Da bi ih videli gosti (i ti na telefonu), preuzmi novi <b>data.js</b> i zameni njime stari fajl u folderu sajta. Ako je sajt na hostingu, otpremi i tamo novi data.js.</p>
-      <div class="row-btns"><button class="btn white" id="pubRun">Preuzmi data.js</button></div>
-      <p class="hint" style="margin:14px 0 0">${Object.keys(ratings).length} ocena · ${LS.get("custom",[]).length} dodatih serija · poslednja objava: ${window.PUBLISHED?.at ? fmtDate(window.PUBLISHED.at) : "nikad"}</p></div>`;
+  if (admTab === "publish") body = LS.get("ghkey", "") ? `<div class="box"><h3>Automatski je uključeno</h3><p class="hint">Sve što promeniš na ovom uređaju samo se šalje i stiže svima za nekoliko minuta.</p>
+      <p id="syncMsg" style="margin:0 0 14px;font-size:15px;font-weight:600">${esc(syncMsg())}</p>
+      <div class="row-btns"><button class="btn g sm" id="syncNow">Sinhronizuj sada</button><button class="btn g sm" id="syncOff">Isključi na ovom uređaju</button></div></div>`
+    : `<div class="box"><h3>Uključi automatsko slanje</h3><p class="hint">Radi se samo jednom na ovom uređaju. Dok ne uključiš, promene vidiš samo ti ovde.</p>
+      <ol style="margin:0 0 16px;padding-left:20px;line-height:1.7;font-size:15px">
+        <li>Otvori <a class="lnk" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=moje-serije&description=Ocene+iz+aplikacije&target_name=stanacev&expires_in=none&contents=write">GitHub stranicu za ključ</a>.</li>
+        <li>Pod „Repository access“ izaberi „Only select repositories“ i označi <b>moje-serije</b>.</li>
+        <li>Pod „Permissions“ treba da piše „Contents: Read and write“.</li>
+        <li>Klikni „Generate token“, kopiraj ključ i nalepi ga ovde.</li></ol>
+      <form id="keyF" class="form" style="grid-template-columns:1fr auto"><input class="fld" id="ghKey" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn white" type="submit">Uključi</button></form>
+      <div class="err" id="keyErr"></div></div>`;
   if (admTab === "add") body = `<div class="box"><h3>Dodaj pretragom</h3><p class="hint">Naziv, plakat, pozadina, glumci, epizode i ocena povlače se automatski.</p>
       <form id="tvF" class="form" style="grid-template-columns:1fr auto"><input class="fld" id="tvQ" placeholder="npr. Slow Horses" enterkeyhint="search"><button class="btn white" type="submit">Pretraži</button></form>
       <div style="margin-top:14px"><div class="rescount" style="margin:0 0 8px">Kategorije za novu seriju</div>${catChecks("addcat", ["Ostalo"])}</div>
@@ -1474,7 +1484,7 @@ function renderAdmin(){
         <label class="wide">URL pozadine<input class="fld" name="backdrop"></label>
         <label class="wide">Opis<textarea class="fld" name="summary"></textarea></label>
         <div><button class="btn white" type="submit">Dodaj</button></div></form><div class="err" id="manErr"></div></div>`;
-  if (admTab === "fine") body = `<div class="box"><h3>Moje ocene</h3><p class="hint">Upiši ocenu od 1 do 10, može i decimalna (8.4), ili je pomeraj sa − i + za po 0.1. Čuva se odmah. Prazno polje uklanja ocenu. Da promene vide i gosti, posle idi na „Objavi“.</p>
+  if (admTab === "fine") body = `<div class="box"><h3>Moje ocene</h3><p class="hint">Upiši ocenu od 1 do 10, može i decimalna (8.4), ili je pomeraj sa − i + za po 0.1. Čuva se i šalje samo. Prazno polje uklanja ocenu.</p>
       <input class="fld" id="admQ" placeholder="Nađi seriju" style="width:100%;margin-bottom:10px">
       <table class="tbl" id="admTbl">${[...SHOWS].sort(SORTS.mine).map(s=>`<tr data-t="${esc(norm(s.title))}"><td><b>${esc(s.title)}</b><div class="dim">${esc([s.year, imdbOf(s) ? "IMDb "+imdbOf(s).toFixed(1) : ""].filter(Boolean).join(" · "))}</div></td><td>${fineCtl(s)}</td></tr>`).join("")}</table></div>`;
   if (admTab === "shows") body = `<div class="box"><h3>Sve serije (${SHOWS.length})</h3><p class="hint">Klikni „Izmeni“ za kategorije, tagove, napomenu i slike.</p>
@@ -1641,7 +1651,7 @@ document.addEventListener("click", async e => {
   }
   if (d.topadd){ const ids = myTop10().map(s=>s.id); if (ids.length < 10){ ids.push(d.topadd); LS.set("top10", ids); dirty = true; renderMine(); } return; }
   if (d.topdel){ LS.set("top10", myTop10().map(s=>s.id).filter(x=>x!==d.topdel)); dirty = true; renderMine(); return; }
-  if (t.id === "resetTop"){ LS.del("top10"); dirty = true; renderMine(); return; }
+  if (t.id === "resetTop"){ LS.set("top10", null); dirty = true; renderMine(); return; }
   if (t.id === "openWrapped"){ openWrapped(); return; }
   if (t.id === "openF"){ openFilters(); return; }
   if (t.id === "resetF"){ resetF(); renderFilters(); renderCatalog(); return; }
@@ -1676,13 +1686,9 @@ document.addEventListener("click", async e => {
     SHOWS.filter(s => s.categories.includes(c)).forEach(s => patchShow(s.id, {categories: s.categories.filter(x => x !== c)}));
     LS.set("cats", getCats().filter(x => x !== c)); refresh(); toast("Kategorija obrisana"); return;
   }
-  if (t.id === "logout"){ isAdmin = false; LS.del("admin"); dirty = true; syncLogin(); go("home"); toast("Odjavljen si"); return; }
-  if (t.id === "pubRun"){
-    const keys = ["ratings","ratedAt","top10","cats","custom","edits","deleted","ext","settings"];
-    const pub = {at:new Date().toISOString(), ...Object.fromEntries(keys.map(k => [k, LS.get(k, null)]).filter(([,v]) => v != null))};
-    const js = "window.SEED_SHOWS=" + JSON.stringify(window.SEED_SHOWS) + ";\nwindow.POOL=" + JSON.stringify(window.POOL || []) + ";\nwindow.PUBLISHED=" + JSON.stringify(pub) + ";\n";
-    download("data.js", js, "text/javascript"); toast("data.js preuzet. Zameni stari fajl."); return;
-  }
+  if (t.id === "logout"){ isAdmin = false; LS.del("admin"); LS.del("ghkey"); dirty = true; syncLogin(); go("home"); toast("Odjavljen si"); return; }
+  if (t.id === "syncNow"){ await sync(); return; }
+  if (t.id === "syncOff"){ if (confirm("Isključiti slanje na ovom uređaju? Za ponovno uključivanje treba nov ključ.")){ LS.del("ghkey"); renderAdmin(); } return; }
   if (t.id === "omdbRun"){ t.disabled = true; await pullOmdb(); renderAdmin(); return; }
   if (t.id === "expShows"){ download(`serije-${stamp()}.json`, JSON.stringify({format:"moje-serije", version:2, exported:new Date().toISOString(), cats:getCats(), shows:SHOWS.map(({_hay, auto, ...s}) => s)}, null, 1)); return; }
   if (t.id === "expCsv"){
@@ -1752,6 +1758,16 @@ document.addEventListener("submit", async e => {
     if (!n){ err.textContent = "Upiši ime kategorije."; return; }
     if (getCats().includes(n)){ err.textContent = "Ta kategorija već postoji."; return; }
     LS.set("cats", [...getCats(), n]); refresh(); toast("Kategorija dodata"); return;
+  }
+  if (f.id === "keyF"){
+    const key = $("#ghKey").value.trim(), err = $("#keyErr"); err.textContent = "";
+    if (!key){ err.textContent = "Nalepi ključ."; return; }
+    try{
+      const r = await fetch(GH_API, {headers:ghHead(key), cache:"no-store"});
+      if (!r.ok) throw 0;
+      if (!(await r.json()).permissions?.push){ err.textContent = "Ključ radi, ali ne sme da menja moje-serije. Proveri korake 2 i 3."; return; }
+    }catch{ err.textContent = "Ključ ne radi. Proveri da li je ceo kopiran i da li ima interneta."; return; }
+    LS.set("ghkey", key); await sync(); renderAdmin(); toast(syncErr || "Uključeno"); return;
   }
   if (f.id === "omdbF"){ LS.set("omdbKey", $("#omdbKey").value.trim()); renderAdmin(); toast("Ključ sačuvan"); return; }
   if (f.id === "setF"){ const v = Object.fromEntries(new FormData(f)); LS.set("settings", {...LS.get("settings",{}), name:v.name.trim() || "Luka"}); refresh(); toast("Sačuvano"); return; }
@@ -1832,6 +1848,84 @@ window.addEventListener("scroll", onScroll, {passive:true});
   document.addEventListener("scroll", e => { const r = e.target; if (r.classList && r.matches(".shelf, .mini-shelf, .castrow")) upd(r); }, true);
   new MutationObserver(() => requestAnimationFrame(() => $$(".shelf, .mini-shelf, .castrow").forEach(upd))).observe(document.body, {childList:true, subtree:true});
 })();
+/* ================= sinhronizacija =================
+   Zajednicko stanje je ocene.json na grani "podaci". Svi ga citaju, pise samo uredjaj sa GitHub kljucem.
+   Spajanje je trosmerno (poslednje preuzeto / ovde / na GitHub-u), pa dva uredjaja ne brisu jedan drugom izmene. */
+const GH_API = "https://api.github.com/repos/stanacev/moje-serije";
+const RAW_URL = "https://raw.githubusercontent.com/stanacev/moje-serije/podaci/ocene.json";
+const ghHead = key => ({Authorization:"Bearer " + key, Accept:"application/vnd.github+json"});
+const b64enc = t => { let o = ""; for (const b of new TextEncoder().encode(t)) o += String.fromCharCode(b); return btoa(o); };
+const b64dec = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, "")), c => c.charCodeAt(0)));
+const isObj = v => v && typeof v === "object" && !Array.isArray(v);
+const canon = v => JSON.stringify(v ?? null, (k, x) => isObj(x) ? Object.fromEntries(Object.entries(x).sort(([a],[b]) => a < b ? -1 : 1)) : x);
+const same = (a, b) => canon(a) === canon(b);
+var syncT, syncBusy = false, syncAgain = false, syncErr = "", syncPending = false;
+function queueSync(){ if (!isAdmin) return; syncPending = true; clearTimeout(syncT); syncT = setTimeout(sync, 2000); }
+function syncMsg(){ const at = window.PUBLISHED?.at; return syncErr || (syncPending ? "Šaljem promene…" : at ? "Sve je poslato. Poslednja promena: " + new Date(at).toLocaleString("sr-Latn-RS", {dateStyle:"medium", timeStyle:"short"}) : "Još nije sinhronizovano."); }
+const localState = () => Object.fromEntries(SYNC.map(k => [k, LS.get(k, null)]).filter(([,v]) => v != null));
+function merge3(base, mine, theirs){
+  if (same(mine, base)) return theirs ?? null;
+  if (same(theirs, base) || !isObj(mine) || !isObj(theirs)) return mine;
+  const out = {...theirs}, b = base || {};
+  for (const k of new Set([...Object.keys(b), ...Object.keys(mine)]))
+    if (!same(mine[k], b[k])){ if (k in mine) out[k] = mine[k]; else delete out[k]; }
+  return out;
+}
+function settle(remote){   // vraca true ako ovde ima neposlatih promena
+  const base = window.PUBLISHED || {}, before = localState(); let left = false;
+  const next = Object.fromEntries(SYNC.map(k => [k, merge3(base[k], LS.get(k, null), remote[k])]));
+  window.PUBLISHED = remote; LS.set("remote", remote);
+  for (const k of SYNC){
+    if (same(next[k], remote[k])) LS.del(k);
+    else { left = true; try{ localStorage.setItem("ms_"+k, JSON.stringify(next[k])) }catch{} }
+  }
+  if (!same(before, localState())){
+    ratings = LS.get("ratings", {}); ratedAt = LS.get("ratedAt", {}); ext = LS.get("ext", {});
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) { SHOWS = buildShows(); byIdMap = new Map(SHOWS.map(s => [s.id, s])); dirty = true; }
+    else refresh();
+  } else { ratings = LS.get("ratings", {}); ratedAt = LS.get("ratedAt", {}); ext = LS.get("ext", {}); }
+  return left;
+}
+async function pullState(key){
+  if (key){
+    const r = await fetch(GH_API + "/contents/ocene.json?ref=podaci", {headers:ghHead(key), cache:"no-store"});
+    if (r.status === 401 || r.status === 403) throw new Error("key");
+    if (!r.ok) throw new Error("net");
+    const d = await r.json(); return {state:JSON.parse(b64dec(d.content)), sha:d.sha};
+  }
+  const r = await fetch(RAW_URL, {cache:"no-cache"}); if (!r.ok) throw new Error("net");
+  return {state:await r.json()};
+}
+async function sync(){
+  if (syncBusy){ syncAgain = true; return; }
+  syncBusy = true; clearTimeout(syncT);
+  const key = isAdmin ? LS.get("ghkey", "") : "";
+  try{
+    for (let i = 0; i < 4; i++){
+      const {state, sha} = await pullState(key);
+      if (!key && (state.at || "") < (window.PUBLISHED?.at || "")) break;   // kes jos drzi stariju verziju
+      const left = settle(state);
+      if (!left || !key){ syncPending = left; break; }
+      const mine = {at:new Date().toISOString(), ...localState()}, who = {name:"stanacev", email:"186260168+stanacev@users.noreply.github.com"};
+      const r = await fetch(GH_API + "/contents/ocene.json", {method:"PUT", headers:ghHead(key),
+        body:JSON.stringify({message:"Ocene", branch:"podaci", sha, content:b64enc(JSON.stringify(mine, null, 1)), author:who, committer:who})});
+      if (r.status === 409 || r.status === 422){ await wait(600); continue; }   // drugi uredjaj je upravo upisao
+      if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error("key");
+      if (!r.ok) throw new Error("net");
+      syncPending = settle(mine); if (syncPending) syncAgain = true; else toast("Poslato svima"); break;
+    }
+    syncErr = "";
+  }catch(e){
+    syncErr = e.message === "key" ? "GitHub ne prihvata ključ. Isključi i uključi ponovo sa novim." : "Nema veze. Promene su sačuvane i poslaće se same.";
+    if (syncPending && key) toast(syncErr);
+  }
+  syncBusy = false;
+  const m = $("#syncMsg"); if (m) m.textContent = syncMsg();
+  if (syncAgain){ syncAgain = false; clearTimeout(syncT); syncT = setTimeout(sync, 1500); }
+}
+addEventListener("online", sync);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
+
 /* ================= start ================= */
 function syncLogin(){ $("#admBtn").classList.toggle("on", isAdmin); $("#admLbl").textContent = isAdmin ? "Luka" : "Luka login"; }
 if (history.state?.sheet) history.replaceState(null, "");
@@ -1841,6 +1935,7 @@ updateBell();
 const kick = () => refreshEpisodes().then(updateBell);
 ("requestIdleCallback" in window) ? requestIdleCallback(kick, {timeout:2500}) : setTimeout(kick, 1200);
 setInterval(() => refreshEpisodes(), 30*6e4);
+sync();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 { const o = new URLSearchParams(location.search).get("open"); if (o) setTimeout(() => openDetail(o), 300); }
 </script>
