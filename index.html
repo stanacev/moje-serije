@@ -744,6 +744,23 @@ a.sc{transition:background .15s}a.sc:hover{background:rgba(255,255,255,.07)}
   .trow .ib{flex:0 0 auto;width:34px;height:44px;margin-right:-8px}
   #openWrapped{width:100%}
 }
+/* pocetna: slike se prevlace levo-desno */
+.track{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.slide{position:relative;inset:auto;flex:0 0 100%;height:100%;overflow:hidden;opacity:1;transition:none;pointer-events:auto;scroll-snap-align:start;scroll-snap-stop:always}
+.slide::after{pointer-events:none}
+.slide img,.slide.on img{transform:none;transition:none}
+.slide.on .hinfo>*{animation:none}
+.harr{position:absolute;top:50%;z-index:4;width:44px;height:44px;margin-top:-22px;border-radius:50%;display:grid;place-items:center;background:rgba(28,28,30,.6);opacity:0;transition:opacity .2s,background .15s}
+.harr svg{width:20px;height:20px}
+.harr.l{left:8px}.harr.r{right:8px}
+.harr:hover{background:#3a3a3c}
+.hero:hover .harr,.harr:focus-visible{opacity:1}
+@media (hover:none),(max-width:860px){.harr{display:none}}
+.lg-av svg{width:46px;height:46px}
+@media (max-width:860px) and (orientation:portrait){
+  .slide::after{background:linear-gradient(0deg,#1c1c1e 0%,rgba(28,28,30,.86) 30%,rgba(28,28,30,.5) 52%,rgba(28,28,30,0) 74%),linear-gradient(180deg,rgba(0,0,0,.5),transparent 18%)}
+}
 </style>
 </head>
 <body>
@@ -759,7 +776,7 @@ a.sc{transition:background .15s}a.sc:hover{background:rgba(255,255,255,.07)}
   <div class="sp"></div>
   <button class="ib" data-go="catalog" data-focus="1" aria-label="Pretraga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   <button class="ib" id="bell" aria-label="Obaveštenja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="cnt" id="bellCnt" hidden></span></button>
-  <button class="login-btn" id="admBtn" data-go="admin"><span class="av">L</span><span id="admLbl">Luka login</span></button>
+  <button class="login-btn" id="admBtn" data-go="admin"><span class="av"></span><span id="admLbl">Prijava</span></button>
 </header>
 
 <nav class="tabbar" id="tabbar">
@@ -869,6 +886,7 @@ const ICON = {
   grip:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>',
   info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.5v.01"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.8V6M16 2.8V6"/></svg>',
+  user:'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 20.5c.6-4.3 4-6.7 8.2-6.7s7.6 2.4 8.2 6.7z"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>'
 };
 
@@ -954,10 +972,13 @@ const sortAvg = (a,b) => (avgScore(b)||0) - (avgScore(a)||0);
 
 /* ================= home ================= */
 let heroI = 0, heroT;
+// gde je lik na širokoj slici (za uspravan ekran); sa posterom idu one čija široka slika nema dobar uspravan kadar
+const HERO_X = {"breaking-bad":53,"prison-break":55,"the-wire":77,"snowfall":55,"game-of-thrones":31,"better-call-saul":71,"white-collar":18,"barry":16,"you":78,"the-lincoln-lawyer":70,"dexter-resurrection":23,"the-mentalist":68,"i-will-find-you":71,"lost":14,"silo":52}, HERO_POSTER = new Set(["daredevil"]);
+const heroTimer = () => { clearInterval(heroT); heroT = setInterval(() => { if (!document.hidden && $("#hero").offsetParent && !document.querySelector(".modal.on")) setHero(heroI + 1); }, 8000); };
 function renderHome(){
   const top = [...SHOWS].filter(s => s.hero || s.backdrop).sort((a,b) => (ratings[b.id]||0) - (ratings[a.id]||0) || sortAvg(a,b)).slice(0, 7);
-  $("#hero").innerHTML = top.map((s,i) => `<div class="slide ${i?"":"on"}">
-      <img src="${esc(s.hero || s.backdrop)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">
+  $("#hero").innerHTML = `<div class="track">` + top.map((s,i) => `<div class="slide ${i?"":"on"}">
+      <picture>${HERO_POSTER.has(s.id) && s.posterLg ? `<source media="(max-width:860px) and (orientation:portrait)" srcset="${esc(s.posterLg)}">` : ""}<img src="${esc(s.hero || s.backdrop)}" alt="" style="object-position:${HERO_X[s.id] ?? 50}% 30%" ${i ? (i === 1 ? "" : 'loading="lazy"') : 'fetchpriority="high"'} decoding="async"></picture>
       <div class="hinfo">
         <div class="eyebrow">${esc(s.categories[0] || s.network || "")}</div>
         <h1>${esc(s.title)}</h1>
@@ -965,8 +986,10 @@ function renderHome(){
         <p>${esc(s.summary)}</p>
         <div class="row-btns"><button class="btn white" data-open="${esc(s.id)}">${ICON.info} Detalji</button>
         ${s.categories[0] ? `<button class="btn g" data-more="cat" data-val="${esc(s.categories[0])}">Još iz kategorije</button>` : ""}</div>
-      </div></div>`).join("") + `<div class="hdots">${top.map((_,i)=>`<button class="${i?"":"on"}" data-hero="${i}" aria-label="Slajd ${i+1}"></button>`).join("")}</div>`;
-  heroI = 0; clearInterval(heroT); heroT = setInterval(() => setHero(heroI + 1), 8000);
+      </div></div>`).join("") + `</div><button class="harr l" data-hstep="-1" aria-label="Prethodna">${ICON.l}</button><button class="harr r" data-hstep="1" aria-label="Sledeća">${ICON.r}</button><div class="hdots">${top.map((_,i)=>`<button class="${i?"":"on"}" data-hero="${i}" aria-label="Slajd ${i+1}"></button>`).join("")}</div>`;
+  heroI = 0; heroTimer();
+  const track = $("#hero .track");
+  track.addEventListener("scroll", () => { heroTimer(); if (!track.clientWidth) return; const i = Math.round(track.scrollLeft / track.clientWidth); if (i !== heroI) markHero(i); }, {passive:true});
 
   let h = "";
   const up = calendarItems().upcoming.slice(0, 15);
@@ -988,11 +1011,14 @@ function renderHome(){
   h += shelf("Najnovije premijere", [...SHOWS].sort(sortNew).slice(0,16).map(s => card(s,"l")).join(""));
   $("#rows").innerHTML = h;
 }
+function markHero(i){
+  heroI = i;
+  $$("#hero .slide").forEach((s,k) => s.classList.toggle("on", k === i));
+  $$(".hdots button").forEach((s,k) => s.classList.toggle("on", k === i));
+}
 function setHero(i){
-  const sl = $$(".slide"), dt = $$(".hdots button"); if (!sl.length) return;
-  heroI = (i + sl.length) % sl.length;
-  sl.forEach((s,k) => s.classList.toggle("on", k === heroI));
-  dt.forEach((s,k) => { s.classList.remove("on"); if (k === heroI){ void s.offsetWidth; s.classList.add("on"); } });
+  const track = $("#hero .track"), n = $$("#hero .slide").length; if (!n) return;
+  track.scrollTo({left: (i + n) % n * track.clientWidth, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "instant" : "smooth"});
 }
 function metaLine(s, withScore=true){
   const y = s.premiered ? fmtDate(s.premiered) : (s.year || "");
@@ -1461,9 +1487,9 @@ function renderAdmin(){
     $("#admBody").innerHTML = `<div class="lg">
       <div class="lg-wall" aria-hidden="true">${wall.map(s => `<img src="${esc(s.poster)}" alt="" loading="lazy">`).join("")}</div>
       <div class="lg-card">
-        <div class="lg-av">L</div>
-        <h1>Zdravo, Luka</h1>
-        <p>Prijavi se da oceniš, dodaješ i sređuješ serije. Gosti mogu samo da gledaju katalog.</p>
+        <div class="lg-av">${ICON.user}</div>
+        <h1>Zdravo</h1>
+        <p>Prijava je samo za admina. Katalog možeš da gledaš i bez nje.</p>
         <form id="loginF">
           <input class="fld" id="un" placeholder="Korisničko ime" autocomplete="username" autocapitalize="off" spellcheck="false">
           <input class="fld" type="password" id="pw" placeholder="Lozinka" autocomplete="current-password">
@@ -1643,7 +1669,8 @@ document.addEventListener("click", async e => {
   if (d.pool){ visit("pool", +d.pool); return; }
   if (d.close !== undefined){ dismiss(); return; }
   if (d.closef !== undefined){ closeFilters(); return; }
-  if (d.hero){ setHero(+d.hero); clearInterval(heroT); heroT = setInterval(() => setHero(heroI+1), 8000); return; }
+  if (d.hero){ setHero(+d.hero); heroTimer(); return; }
+  if (d.hstep){ setHero(heroI + +d.hstep); heroTimer(); return; }
   if (d.scroll){ const sh = t.parentElement.querySelector(".shelf, .mini-shelf, .castrow"); sh.scrollBy({left: sh.clientWidth * .85 * +d.scroll, behavior:"smooth"}); return; }
   if (d.more){ filterBy(d.more, d.val); return; }
   if (d.cat !== undefined){ if (!d.cat) F.cats.clear(); else F.cats.has(d.cat) ? F.cats.delete(d.cat) : F.cats.add(d.cat); renderCatalog(); return; }
@@ -1939,7 +1966,7 @@ addEventListener("online", sync);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
 
 /* ================= start ================= */
-function syncLogin(){ $("#admBtn").classList.toggle("on", isAdmin); $("#admLbl").textContent = isAdmin ? "Luka" : "Luka login"; }
+function syncLogin(){ $("#admBtn").classList.toggle("on", isAdmin); $("#admLbl").textContent = isAdmin ? "Luka" : "Prijava"; $("#admBtn .av").innerHTML = isAdmin ? "L" : ICON.user; $("#admBtn").setAttribute("aria-label", isAdmin ? "Lukin panel" : "Prijava"); }
 if (history.state?.sheet) history.replaceState(null, "");
 syncLogin();
 show(currentView());
