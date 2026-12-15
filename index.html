@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#1c1c1e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icon-apple.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Moje serije">
 <link rel="icon" href="img/favicon.png">
 <script>(function(){var t=new URLSearchParams(location.search).get("theme");if(t)document.documentElement.dataset.theme=t;})();</script>
 <title>Moje serije</title>
@@ -823,7 +829,7 @@ const poss = (end="a") => { const n = settings().name.trim(); return (/[aA]$/.te
 let ratings = LS.get("ratings", {});
 let ratedAt = LS.get("ratedAt", {});
 let ext = LS.get("ext", {});
-let isAdmin = SS.get("ms_admin") === "1";
+let isAdmin = LS.get("admin", 0) === 1;   // ostaje prijavljen na ovom uredjaju do "Odjavi se"
 const getCats = () => LS.get("cats", DEFAULT_CATS);
 
 function buildShows(){
@@ -1079,8 +1085,12 @@ let here = null, trail = [];
 const sheetBar = () => `<div class="sbar">${trail.length ? `<button class="x-btn" id="sheetBack" aria-label="Nazad">${ICON.l}</button>` : ""}<button class="x-btn" data-close aria-label="Zatvori">${ICON.x}</button></div>`;
 function visit(kind, val, from){
   if (here && $("#modal").classList.contains("on")) trail.push({...here, scroll:$("#modal").scrollTop});
+  if (!history.state?.sheet) history.pushState({sheet:1}, "");
   render({kind, val, from});
 }
+/* X, Escape i klik sa strane: zatvori i skloni korak iz istorije */
+let skipPop = false;
+function dismiss(){ const on = $("#modal").classList.contains("on"); closeModal(); if (on && history.state?.sheet){ skipPop = true; history.back(); } }
 function render(p){
   if (p.kind === "show") openDetail(p.val, p.scroll);
   else if (p.kind === "person") openPerson(p.val, p.from, p.scroll);
@@ -1576,7 +1586,8 @@ const VIEWS = ["home","catalog","calendar","mine","admin"];
 function currentView(){ const h = location.hash.slice(1); return VIEWS.includes(h) ? h : "home"; }
 const rendered = {};
 function go(view){
-  if (location.hash !== "#"+view) history.pushState(null, "", "#"+view);
+  if (history.state?.sheet) history.replaceState(null, "", "#"+view);
+  else if (location.hash !== "#"+view) history.pushState(null, "", "#"+view);
   show(view);
 }
 function show(view){
@@ -1600,13 +1611,13 @@ function onScroll(){ $("#nav").classList.toggle("solid", currentView() !== "home
 document.addEventListener("click", async e => {
   const t = e.target.closest("button, a, [data-open]");
   if (!$("#pop").contains(e.target) && !e.target.closest("#bell")) $("#pop").classList.remove("on");
-  if (!t){ if (e.target.id === "modal") closeModal(); return; }
+  if (!t){ if (e.target.id === "modal") dismiss(); return; }
   const d = t.dataset;
   if (t.id === "bell"){ $("#pop").classList.contains("on") ? $("#pop").classList.remove("on") : openBell(); return; }
   if (d.go){ closeModal(); go(d.go); if (d.focus) setTimeout(() => $("#q").focus(), 60); return; }
   if (d.open){ $("#pop").classList.remove("on"); visit("show", d.open); return; }
   if (d.pool){ visit("pool", +d.pool); return; }
-  if (d.close !== undefined){ closeModal(); return; }
+  if (d.close !== undefined){ dismiss(); return; }
   if (d.closef !== undefined){ closeFilters(); return; }
   if (d.hero){ setHero(+d.hero); clearInterval(heroT); heroT = setInterval(() => setHero(heroI+1), 8000); return; }
   if (d.scroll){ const sh = t.parentElement.querySelector(".shelf, .mini-shelf, .castrow"); sh.scrollBy({left: sh.clientWidth * .85 * +d.scroll, behavior:"smooth"}); return; }
@@ -1665,7 +1676,7 @@ document.addEventListener("click", async e => {
     SHOWS.filter(s => s.categories.includes(c)).forEach(s => patchShow(s.id, {categories: s.categories.filter(x => x !== c)}));
     LS.set("cats", getCats().filter(x => x !== c)); refresh(); toast("Kategorija obrisana"); return;
   }
-  if (t.id === "logout"){ isAdmin = false; SS.del("ms_admin"); dirty = true; syncLogin(); go("home"); toast("Odjavljen si"); return; }
+  if (t.id === "logout"){ isAdmin = false; LS.del("admin"); dirty = true; syncLogin(); go("home"); toast("Odjavljen si"); return; }
   if (t.id === "pubRun"){
     const keys = ["ratings","ratedAt","top10","cats","custom","edits","deleted","ext","settings"];
     const pub = {at:new Date().toISOString(), ...Object.fromEntries(keys.map(k => [k, LS.get(k, null)]).filter(([,v]) => v != null))};
@@ -1699,7 +1710,7 @@ document.addEventListener("submit", async e => {
     const un = $("#un").value.trim(), pw = $("#pw").value, err = $("#loginErr"), cr = adminCreds();
     if (!un || !pw){ err.textContent = "Upiši korisničko ime i lozinku."; return; }
     if (un.toLowerCase() !== cr.user.toLowerCase() || hash(pw) !== cr.hash){ err.textContent = "Pogrešno korisničko ime ili lozinka."; $("#pw").value = ""; return; }
-    isAdmin = true; SS.set("ms_admin","1"); dirty = true; syncLogin(); admTab = "publish"; renderAdmin(); toast("Zdravo, Luka"); return;
+    isAdmin = true; LS.set("admin", 1); navigator.storage?.persist?.(); dirty = true; syncLogin(); admTab = "publish"; renderAdmin(); toast("Zdravo, Luka"); return;
   }
   if (f.id === "tvF"){
     const q = $("#tvQ").value.trim(), err = $("#tvErr");
@@ -1788,11 +1799,18 @@ document.addEventListener("mouseover", e => {
   const v = +b.dataset.rate; $$("#rate button").forEach(x => x.classList.toggle("hv", +x.dataset.rate <= v));
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape"){ if ($("#wr").classList.contains("on")) closeWrapped(); else if ($("#drawer").classList.contains("on")) closeFilters(); else closeModal(); $("#pop").classList.remove("on"); }
+  if (e.key === "Escape"){ if ($("#wr").classList.contains("on")) closeWrapped(); else if ($("#drawer").classList.contains("on")) closeFilters(); else dismiss(); $("#pop").classList.remove("on"); }
   if (isAdmin && $("#modal").classList.contains("on") && openId && /^[0-9]$/.test(e.key) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ const v = e.key === "0" ? 10 : +e.key; setRating(openId, v); openDetail(openId, $("#modal").scrollTop); toast(`Ocenjeno: ${v}/10`); }
   if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); go("catalog"); setTimeout(()=>$("#q").focus(), 60); }
 });
-window.addEventListener("popstate", () => { closeModal(); show(currentView()); });
+window.addEventListener("popstate", () => {
+  if (skipPop){ skipPop = false; return; }
+  if ($("#modal").classList.contains("on")){
+    if (trail.length){ history.pushState({sheet:1}, ""); stepBack(); } else closeModal();
+    return;
+  }
+  if (!history.state?.sheet) show(currentView());
+});
 window.addEventListener("scroll", onScroll, {passive:true});
 
 
@@ -1816,12 +1834,14 @@ window.addEventListener("scroll", onScroll, {passive:true});
 })();
 /* ================= start ================= */
 function syncLogin(){ $("#admBtn").classList.toggle("on", isAdmin); $("#admLbl").textContent = isAdmin ? "Luka" : "Luka login"; }
+if (history.state?.sheet) history.replaceState(null, "");
 syncLogin();
 show(currentView());
 updateBell();
 const kick = () => refreshEpisodes().then(updateBell);
 ("requestIdleCallback" in window) ? requestIdleCallback(kick, {timeout:2500}) : setTimeout(kick, 1200);
 setInterval(() => refreshEpisodes(), 30*6e4);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 { const o = new URLSearchParams(location.search).get("open"); if (o) setTimeout(() => openDetail(o), 300); }
 </script>
 </body>
